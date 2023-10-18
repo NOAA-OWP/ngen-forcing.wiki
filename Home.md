@@ -1,6 +1,6 @@
 # NOAA OWP ngen-forcings repository description
 
-Welcome to the ngen-forcings repository. Currently this repository holds the source code developments for pre-processing NextGen lumped meteorological forcings into NextGen formatted forcing files as well as the NextGen Forcings Engine v1.0 Basic Model Interface (BMI), which is derived from the workflow data pipeline of the [WRF-Hydro Forcings Engine](https://github.com/NCAR/wrf_hydro_workflow_dev) . Each tool is in their own separate sub-directory within this repository (see left hand side bar), with further descriptions on the model setup and implementation of each Python tool.
+Welcome to the ngen-forcings repository. Currently this repository holds the source code developments for pre-processing NextGen lumped meteorological forcings into NextGen formatted forcing files as well as the NextGen Forcings Engine v1.0 Basic Model Interface (BMI), which is derived from the workflow data pipeline of the [WRF-Hydro Forcings Engine](https://github.com/NCAR/WrfHydroForcing/tree/main). Each tool is in their own separate sub-directory within this repository (see left hand side bar), with further descriptions on the model setup and implementation of each Python tool.
 
 # Future expectations for repository
 

@@ -1,93 +1,62 @@
-# Summary
-
-This product was developed from the framework of the [WRF-Hydro Forcings Engine](https://github.com/NCAR/WrfHydroForcing/tree/main) as a data pipeline workflow that now has universal regridding capabilities integrated as a Basic Model Interface (BMI) compatible with the NextGen framework. The intention of this product was to mimic the WRF-Hydro Forcings Engine configurations files for all National Water Model (NWM) v3.0 operational configurations into a BMI approach that can advertise regridded meteorological forcings from an equivalent WRF-Hydro forcings engine method for any model domain configuration (gridded, unstructured, hydrofabric). The following sections below highlight this tool's dependencies, workflow logic, and model setup and implementation as a BMI tool within the NextGen framework.
-
-# NextGen Forcings Engine Dependencies
-
-• Required python packages for execution: [‘netCDF4’,’numpy’,’ESMPy’,’mpi4py’,’pandas’,’scipy’] 
-
-• Python and package versions dependencies for python environment setup: pandas=1.15, mpi4py=3.1.4, esmpy=8.1.0, numpy=1.20.1 (see environment.yml file for linking package dependencies to an anaconda installation)
-
-• [wgrib2 NCAR tool installation documentation](https://www.cpc.ncep.noaa.gov/products/wesley/wgrib2/), execute the precompiled MakeFile in the directory and allow the wgrib2 tool to compiled its own pre-defined libraries and create its wgrib2 executable. Export the Linux variable “WGRIB2” to the for the NWMv3.0 python executable to reference to for converting wgrib2 files to netcdf files (export WGRIB2=/pathway/to/executable).
-
-• Supercomputer environment modules required to link the NWMv3.0 Forcings Engine python environment and its MPI communicator to cluster compute nodes/cpus:
-
-intel/18.0.5.274
-impi/2018.0.4
-netcdf_parallel/4.7.4.release
-esmf/8.1.0 (contains ESMPy python bindings to wrap with the module installation). Otherwise, ensure to install your own intel dependencies within your anaconda environment that will be properly linked to your ESMF libraries.
+# NextGen Forcings Engine BMI Standalone Demo
 
 
-# Installing the NextGen Forcings Engine on the RDHPCS Hera Cluster with ESMF Library Dependencies
+**Overview of NextGen Forcings Engine BMI Repo**
 
-1.	You will first need to load the ESMF libraries precompiled on the Hera cluster, followed by its respective intel MPI compilers that were used to compile the ESMF code on the supercomputer. Otherwise, allow the anaconda environment installer to build/link intel libraries to your Python environment for non-supercomputer clusters. The following options below are loading the correct compilers up on the RDHPCS Hera Cluster:
-  a.	module use /home/emc.nemspara/SOFT-hera/modulefiles
-  b.	module load intel/18.0.5.274
-  c.	module load impi/2018.0.4
-  d.	module load netcdf_parallel/4.7.4.release
-  e.	 export FC=mpiifort, export CXX=mpiicpc, export CC=mpiicc
-2.	Download and install ESMF v8.1.0 release from the GitHub repository (esmf-org/esmf at release/8.1.0 (github.com)). Instructions below highlight method to manually install and link ESMF libraries to intel libraries on a given supercomputer cluster. Otherwise, just install “esmpy=8.1.0” on your own separate anaconda environment for your local computer. Instructions below is for downloading the ESMF library and installing it onto a supercomputer or your local environment:
-  a.	unzip file, cd into esmf-release-8.1.0 directory.
-  b.	export ESMF_DIR=/pathway/to/esmf-release-8.1.0
-  c.	export ESMF_COMPILER=intel
-  d.	export ESMF_COMM=intelmpi
-  e.	export ESMF_OPENMP=ON
-  f.	export netcdf variables to force ESMF to build with netcdf capabilities (export ESMF_NETCDF=”split”, export ESMF_NETCDF_INCLUDE=$NETCDF_INCLUDE, export ESMF_NETCDF_LIBPATH=$NETCDF_LIB”)
-  g.	gmake
-  h.	gmake install
-  i.	gmake installcheck
-3.	  conda create -n ngen_engine -c conda-forge python=3.8.6 numpy=1.20.1 pandas=1.1.5
-  a.	*** Include esmpy=8.1.0 in the conda installation above if you’re using your own local environment to install the NextGen Forcings Engine instead of your own manual ESMF library ***
-  b.	conda activate ngen_engine (this will load the python and pip executables, which will be used to install Hera precompiled libraries).
-4.	*** Need wgrib2 tool as well ****
-  a.	Download and compile wgrib2 executable from NCAR [wgrib2 NCAR tool installation documentation](https://www.cpc.ncep.noaa.gov/products/wesley/wgrib2/), execute the precompiled MakeFile in the directory and allow the wgrib2 tool to compiled its own pre-defined libraries and create its wgrib2 executable. Export the variable “WGRIB2” to the pathway to the executable (export WGRIB2=/pathway/to/executable)
-  b.	If you’re on the Hera-boulder cluster, then you can simply load the module with the precompiled wgrib2 executable	(module load wgrib2/2.0.8). Export the variable “WGRIB2” to the pathway to the executable (export WGRIB2= (which wgrib2))
-5.	Install mpi4py python libraries using pip install that will configure the mpi4py library to the Hera intel compilers (“pip install --no-cache-dir mpi4py”).
-6.	Install python “setuptools” to properly configure the correct python setup tools needed to setup and install ESMF packages for the anaconda environment (“pip install setuptools==58.2.0”). This step is only necessary if you are manually installing/linking ESMF libraries to your Python environment on a supercomputer. 
-7.	 Install netcdf4 libraries to be able to load NWM domain files and meteorological datasets to execute the NWMv3.0 Forcings Engine (“pip install --no-cache-dir netCDF4”).
-8.	Install scipy libraries to load up interpolation methods that are utilized within the NextGen Forcings Engine (“pip install scipy”).
-9.	The following instructions below are to manually link the ESMF makefile to your Python environment setup if you’re installing ESMF libraries manually to your own environment. Otherwise, if you allowed Anaconda environment setup to install the ESMF libraries, then you are already finished!
-10.	cd to esmf-release-8.1.0/src/addon/ESMPy directory. This is where the setup.py python script is located to install ESMF libraries onto your anaconda environment. *** Only necessary if installing ESMF libraries manually *** 
-11.	Export ESMFMKFILE=/pathway/to/directory/esmf-release-8.1.0/lib/libO/Linux.intel.64.intel.default/esmf.mk *** Only necessary if installing ESMF libraries manually ***
-12.	python setup.py build *** Only necessary if installing ESMF libraries manually ***
-13.	python setup.py install *** Only necessary if installing ESMF libraries manually ***
-14.	ESMF packages should be properly installed and linked to the intel compiler libraries for MPI capabilities. Open a python command line and “import ESMF” to make sure that the ESMF libraries were properly install on the anaconda environment. If it succeeds, then you should be good to go! *** Only necessary if installing ESMF libraries manually ***
+This repository contains code base for the original WRF-Hydro (NWMv3.0) Forcings Engine restructured into a workflow that is complaint with the Basic Model Interface Standards. Not only is this code based BMI complaint, but we’ve also expanded its regridding capabilities to be universal and support all expected domain configurations (hydorfabric, gridded, unstructured mesh) requesting meteorological forcings within the NextGen framework. The goal of this Python tool is to support regridding of meteorological forcings for any domain configuration requested by a given user over all NWMv3.0 operational configurations. The regridded forcings will be ingested into the BMI fields and advertised to the NextGen model engine to be redistributed to a given domain configuration that was specified in the BMI configuration input file. 
 
-# NextGen Forcings Engine Basic Model Interface Setup and Execution
-
-1.	Within your python environment, make sure to install the “bmipy” and “yaml” libraries to enable BMI functionality for the NextGen Forcings Engine to utilize. 
-2.	Within the “NextGen_Forcings_Engine_BMI” directory, there is a sub-directory called “BMI_NextGen_Configs” that contains all the BMI configuration files needed for a Medium range forecast ran by GFS that would support a gridded model (./NextGen_Forcings_Engine_BMI/BMI_NextGen_Configs/Medium_Range/Gridded/config.yml), an unstructured mesh coastal model (./NextGen_Forcings_Engine_BMI/BMI_NextGen_Configs/Medium_Range/gridded/config.yml), and a hydrofabric unstructured mesh ((./NextGen_Forcings_Engine_BMI/BMI_NextGen_Configs/Medium_Range/hydrofabric/config.yml) as a supported domain to extract regridded forcings in a BMI-complaint fashion. Copy over one of those config.yml files to the “NextGen_Forcings_Engine_BMI” main directory for BMI execution of the NextGen Forcings Engine. Inside each config.yml contains a set of standard NWMv3.0 Forcing Engine variables that allow a given user to utilize a variety of methods, which are further described in the “./NextGen_Forcings_Engine_BMI/BMI_NextGen_Configs/README.md” file.
-3.	To test out the NextGen Forcings Engine BMI functionality, please see the “./NextGen_Forcings_Engine_BMI/README.md” file that highlights the utility of each of the BMI Python scripts as well as supporting sub-directories contained within the repository. 
-
-# Overview bullet points for modifying the original NWM Forcings Engine into a BMI complaint NextGen Forcings Engine capable of handling any domain types
-
-  •	To streamline the NWMv3.0 Forcings engine into a Basic Model Interface application, we’ve had to initialize the BMI model using the same approach highlighted in the “genForcing.py” module and then directly reconfigure the forecast module (forecastMod.py) workflow to streamline the ability to update and produce gridded forcings for the WRFHydro domain based on a specified time stamp within the standard BMI functionality (“model_update_until”). This is all completed within the “model.py” module, which essentially mimics the “forecastMod.py” module within the “core” directory as a BMI-compliant module. 
-
-  •	Once source code modifications were implemented, we were able to demonstrate the ability for the NWMv3.0 Forcings Engine to advertise gridded and unstructured mesh forcings across the CONUS WRFHydro domain back to the NextGen model engine.
-
-  •	We also optimized the NWMv3.0 Forcings Engine source code within the BMI to bypass I/O functionality for producing netcdf forcing files and clearing data production within its scratch directory. 
+_Creating Python environment to execute scripts using Anaconda_
+* Inside the NextGen Forcing Engine BMI repo, you should find a environment.yml file that lists out the Python dependencies to execute the Python scripts
+* conda env create --name ngen_forcing_engine --file=environment.yml
+* conda activate ngen_forcing_engine
 
 
-# NextGen Forcings Engine Initialization Phase Workflow Overview
+**Overview of NextGen Forcings Engine BMI Configuration File**
+* Inside the NextGen Forcings Engine BMI repository, you will see a directory called “BMI_NextGen_Configs”. This directory contains all the NWMv3.0 operational configurations (and new retrospective configurations for coastal models labeled as “AORC_Blend”) for the 4 NWM domains (CONUS, Alaska, Hawaii, Puerto Rico), each which is their own subdirectory. Currently, NextGen development phases have only evaluated the CONUS NWM operational configurations since that is the only current hydrofabric available. Inside the CONUS subdirectory, you will see more sub-directories that are labeled based on the operational configuration that needs to be tested. Within each of the operational configuration sub-directories, you will also see three to four more sub-directories based on the domain configuration (NoahMP_gridded, gridded_test, hydrofabric, unstructured) in which each of them contain a configuration .yml file that has been tested within the NextGen Forcings Engine BMI. These are the sample configuration .yml files to use to execute the NextGen Forcings Engine BMI for a particular domain configuration. 
 
-1.	 Read in NWM configuration file (config.py): Initialize “ConfigOptions” class, read in configuration file and assign respective class variables directory pathways, configuration type, and user input/output options.
-2.	Read in “nwm_version” and “nwm_config” arguments and assign class variables for output directory information with Log file and output files (forcing engine version and operational configuration used for script execution). 
-3.	Initialize MPI communications (parallel.py) class variables and then assign the MPI information (MPI_COMM_WORLD) for class variables (MPI rank, MPI size).
-4.	Initialize WRF-Hydro geospatial object (geoMod.py), which contains class information about the modeling domain, local processor grid boundaries, and ESMF grid objects/fields to be used in regridding. The domain netcdf data is first opened, reads in coordinates and grid spacing, broadcasts data to processors which can then initialize their ESMF grid, and then reads internal domain netcdf data (including calculating slope grids) to be scattered accordingly to processors within MPI communicator.
-5.	The WRF-Hydro geospatial object then reads in coordinate reference system/coordinates geospatial metadata and coordinates ONLY to main process (rank 0), which can be used for netcdf output files later on when they are created for the given user. 
-6.	Initializes output object (ioMod.py), which creates class variables and “local slabs” to hold output grids for each given processor (ny_local, nx_local).
-7.	Initializes input object (forcingInputMod.py) input forcing classes. These objects will contain information about our source products (I.E. data type, grid sizes, etc). Information will be mapped based on options specified by the user. In addition, input ESMF grid objects will be created to hold data for downscaling and regridding purposes. Essentially, each processor will initialize their own empty arrays for forcings variables to get regridded/filled and then bias correct/downscale based on the given operational configuration. 
-8.	If we have a specified supplementary precipitation dataset for a given operational configuration, then we must initialize the supplementary precip (suppPrecipMod.py) class, which will process the precipitation dataset configurations, its regridding technique, and the file type/variable inputs for a given supplementary dataset.
-9.	With all classes initialized for the Forcing Engine, we can now call the forecast module (forecastMod.py) to process the operational configuration and forecast data into regridded hourly output files configured to the NWM domain coordinate reference system and metadata.
-# NextGen Forcings Engine Workflow to Process Operational Forecast Data Overview
-1.	If user selected supplementary precipitation option for forcing dataset, then the script calls the module to provide disaggregation functionality (dissaggregateMod.py). This module reads in user configuration options for the supplementary precipitation data and then determines whether or not if the precipitation data is hourly or 6-hourly intervals. If the data is indeed 6-hourly accumulated precipitation, then the module will return the disaggregate function, which will essentially read the data and interpolate the precipitation data down to hourly intervals and set the forcing precipitation input array for ESMF regridding in the following steps.
-2.	Calculate forecast cycle number, create output forecast directory and log file for forecast cycle (if needed) and configure AnA cycle for look back period based on operational configuration and current forecast cycle time (if needed).
-3.	Loop through each output timestep
-  a.	Reset final grids to missing values, get current timestep, output timestep, and previous timestep as well as operational configuration flags.
-  b.	Loop over each of the input forcing specified, find the previous and next input cycle files, and regrid the forcing variable to the final output grids for a given timestep (forcingInputMod.py). For timesteps that require interpolation, two sets of input forcing grids will be regridded if we have come across new files and the process flag has been reset (regrid.py)
-  c.	The given grib2 file is converted to a netcdf file and then regridded based on the predefined ESMF object for the NWM grid. Precipitation data is then converted from average precipitation rates to instantaneous precipitation rates for a given dataset through time interpolation objects (time_handling.py). Set any pixel cells outside the input domain to the global missing value.
-  d.	Run temporal interpolation on the grids down to the NWM hourly forcing scale required, followed by running bias correction and downscaling grid objects respectively if applicable for a given operational dataset. 
-  e.	Layer in regridded forcings for the given meteorological produce to expected output netcdf format and file configuration.
-  f.	If there is a supplemental precipitation dataset available, then calculate the neighboring precipitation files to use (previous, next) for the given output timestep, regrid the supplemental precipitation data based on its ESMF regrid object, call “disaggregate_fun” (dissagregateMod.py) to disaggregate 6hr precip data to 1hr precip data (if necessary), run temporal interpolation on the grids, and relayer (replace) precipitation forcing output on the netcdf output object already generated for given timestep.
-4.	Once the forecast cycle has been completed; close the log file and loop through the next forecast cycle number if necessary for given operational configuration. 
-5.	If forecast cycle is complete then the NWMv3.0 Forcings Engine finalizes the log file and shuts down the MPI communications. 
+* Within the “BMI_NextGen_Configs” directory, you will see a README.md file. This file essentially explains the standard NWMv3.0 input variables that are required to execute the NextGen Forcing Engine BMI. Please read the file for more information on all of the user options for the current NWMv3.0 Forcings Engine that is integrated into the NextGen Forcings Engine currently. 
+
+**New Options and Applications of Configuration File Variables Specific for BMI Implementation in NextGen**
+* NextGen Forcing Engine BMI variables to specify the time step of output and start time being at “0” seconds with respect to only the forecast start date
+![image](https://github.com/NOAA-OWP/ngen-forcing/assets/81377226/173e3b45-d36a-46ab-a523-e769ccf67114)
+* “BDateProc” is only used within the NextGen BMI application to tell the Forcing Engine the start date, end date just has to be greater than start date but is ignored overall. Lookback is for AnA and retrospective configuration where it tells the Forcing Engine how many hours to look back in time from the “BDateProc” start time.
+![image](https://github.com/NOAA-OWP/ngen-forcing/assets/81377226/0b98a22d-335e-4459-94cb-7037cd1caee8)
+* Request a single netcdf output file containing the regridded meteorological forcings for the domain configuration specified
+
+![image](https://github.com/NOAA-OWP/ngen-forcing/assets/81377226/2baa737d-dacb-41c0-9c89-bd5bd5b45d4f)
+* Netcdf variable names for NextGen hydrofabric mesh netcdf file
+![image](https://github.com/NOAA-OWP/ngen-forcing/assets/81377226/7892e16e-8048-4783-aa27-6d6c449c81d4)
+* Netcdf variable names for NextGen unstructured coastal mesh netcdf file
+![image](https://github.com/NOAA-OWP/ngen-forcing/assets/81377226/04a43f70-44c5-42a6-923d-d0ef5cf636c0)
+* Netcdf variable names for NWMv3.0 domain netcdf file, including it’s spatial metadata netcdf file
+![image](https://github.com/NOAA-OWP/ngen-forcing/assets/81377226/d5cdaeee-ceab-408c-9a49-514bf95d3fc9)
+
+**General Required Configuration Variables Fields Needed to be Modified for NextGen Forcing Engine BMI Execution**
+* Output/scratch directory I/O Routines to store temporary files or requested Forcing Engine Field Output 
+![image](https://github.com/NOAA-OWP/ngen-forcing/assets/81377226/6506ad4e-f8b7-42c5-9f00-0008fcd053a7)
+* Output/scratch directory I/O Routines to store temporary files or requested Forcing Engine Field Output 
+![image](https://github.com/NOAA-OWP/ngen-forcing/assets/81377226/63b00cb3-71fe-44f5-9da2-6cc10cdfac70)
+* Start time and potential Ana/Retro flags to account for pending on the operational configuration
+
+![image](https://github.com/NOAA-OWP/ngen-forcing/assets/81377226/72625849-bef1-4ec9-9a07-18197721fce2)
+* 1 = yes, 2= no for requesting a netcdf file output of the meteorological forcings regridded for the domain configuration specified
+
+![image](https://github.com/NOAA-OWP/ngen-forcing/assets/81377226/8f82f657-26e8-45c5-8716-86c61d3f0b01)
+* Domain configuration variable field names that are stated within the mesh/gridded netcdf file stating it’s domain characteristics. 
+![image](https://github.com/NOAA-OWP/ngen-forcing/assets/81377226/687254bd-37d6-4ca8-823b-cce98fb5e118)
+
+**Standalone Test for Executing NextGen Forcings Engine BMI**
+1. Once you’ve completed your modifications to the “config.yml” of interest, go ahead and copy that file over to the root of the NextGen Forcings Engine BMI directory, where the “run_bmi_model.py” Python script is located.
+2. In line 66 of the “run_bmi_model.py” script, go ahead and modify the integer value within the for loop to essentially execute the NextGen Forcings Engine BMI for however many hourly time steps you would like to run the BMI program for. 
+3. Run the model “python run_bmi_model.py”
+4. Example Output which shows essentially what the “BMI_get_var” functionality is outputting. This is the regridded meteorological forcings being advertised back the NextGen Model Engine framework.
+![image](https://github.com/NOAA-OWP/ngen-forcing/assets/81377226/50458c6a-de7e-4684-a008-7489ac187a66)
+5. To test the BMI functionality itself run the script: “run_bmi_unit_test.py”
+6. Please refer to the “README.md” file in the directory for any more information on the structure of the BMI repository here. 
+
+**For More Information on it’s Physical BMI Application as a Component under the NextGen Framework, Please defer to the NextGen Model Engine GitHub Documentation on how a Formulation is Integrated as a NextGen Component.**
+
+
+
+
+

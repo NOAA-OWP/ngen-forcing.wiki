@@ -6,7 +6,8 @@ The NextGen Lumped Forcings Driver is a Python module that consists of preproces
 
 _Creating Python environment to execute scripts using Anaconda_
 * Inside the NextGen Lumped Forcings Driver repo, you should find a environment.yml file that lists out the Python dependencies to execute the Python scripts
-* conda env create --name ngen_lumped_forcings_driver --file=environment.yml ; conda activate ngen_lumped_forcings_driver
+* conda env create --name ngen_lumped_forcings_driver --file=environment.yml
+* conda activate ngen_lumped_forcings_driver
 * Go to the ExtactExtract GitHub repo ([ExactExtract Python Bindings](https://github.com/jduckerOWP/exactextract-pythonbind/tree/add-pybindings-with-netcdf-OWP) and follow instructions within the "Python" directory there to manually install the ExactExtract bindings to your Python environment. 
 
 **ExactExtract (Lumped) Regridding Method**
